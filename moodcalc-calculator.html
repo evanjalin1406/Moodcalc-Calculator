@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MoodCalc - Interactive Smart Calculator</title>
+  <style>
+    /* CSS Variables & Dynamic Themes */
+    :root {
+      /* Dark Theme Defaults */
+      --bg-gradient: linear-gradient(135deg, #0b0d19 0%, #171b30 100%);
+      --card-bg: #131728;
+      --text-main: #ffffff;
+      --text-sub: #8d95b0;
+      --btn-num-bg: #1c2238;
+      --btn-num-text: #ffffff;
+      --btn-func-bg: #28304c;
+      --btn-func-text: #8bb3ff;
+      --panel-bg: #191f36;
+      --border-color: rgba(255, 255, 255, 0.08);
+
+      /* Accent & Mood colors (Default: Energetic) */
+      --accent-color: #ff8c00;
+      --equals-bg: #7b42ff;
+      --star-color: #ffcb2b;
+    }
+
+    /* Light Mode Overrides */
+    body.light-mode {
+      --bg-gradient: linear-gradient(135deg, #eef2f7 0%, #dbe3ed 100%);
+      --card-bg: #ffffff;
+      --text-main: #1f283d;
+      --text-sub: #63708a;
+      --btn-num-bg: #f1f4f9;
+      --btn-num-text: #1f283d;
+      --btn-func-bg: #e2e8f5;
+      --btn-func-text: #2f54eb;
+      --panel-bg: #f8fafc;
+      --border-color: rgba(0, 0, 0, 0.06);
+    }
+
+    /* Mood Dynamic Themes */
+    body[data-mood="happy"] {
+      --accent-color: #ffb703;
+      --equals-bg: #fb8500;
+      --star-color: #ffd166;
+    }
+    body[data-mood="calm"] {
+      --accent-color: #00b4d8;
+      --equals-bg: #0077b6;
+      --star-color: #90e0ef;
+    }
+    body[data-mood="energetic"] {
+      --accent-color: #ff007f;
+      --equals-bg: #7b42ff;
+      --star-color: #ff70a6;
+    }
+    body[data-mood="focused"] {
+      --accent-color: #06d6a0;
+      --equals-bg: #118ab2;
+      --star-color: #83d483;
+    }
+
+    /* Base Layout */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    body {
+      background: var(--bg-gradient);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      color: var(--text-main);
+      transition: background 0.4s ease, color 0.4s ease;
+    }
+
+    .app-wrapper {
+      width: 100%;
+      max-width: 960px;
+      background: var(--card-bg);
+      border-radius: 28px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--border-color);
+      padding: 24px;
+      transition: background 0.3s;
+    }
+
+    /* Header Controls */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      text-align: left;
+    }
+
+    .brand h1 {
+      font-size: 1.8rem;
+      font-weight: 800;
+      background: linear-gradient(45deg, var(--accent-color), var(--equals-bg));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p {
+      font-size: 0.85rem;
+      color: var(--text-sub);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .theme-toggle-btn {
+      background: var(--btn-func-bg);
+      color: var(--text-main);
+      border: none;
+      padding: 8px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.2s;
+    }
+
+    .theme-toggle-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Mood Selector Bar */
+    .mood-container {
+      margin-bottom: 20px;
+    }
+
+    .mood-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .mood-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mood-btn {
+      background: var(--btn-func-bg);
+      color: var(--text-main);
+      border: 2px solid transparent;
+      padding: 8px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .mood-btn.active {
+      border-color: var(--accent-color);
+      background: rgba(255, 255, 255, 0.1);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    /* Main Grid Layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 20px;
+    }
+
+    /* Calculator Main Section */
+    .calc-section {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Display */
+    .display {
+      background: var(--panel-bg);
+      border-radius: 20px;
+      padding: 20px;
+      text-align: right;
+      border: 1px solid var(--border-color);
+      min-height: 110px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      word-break: break-all;
+    }
+
+    .expression-text {
+      color: var(--text-sub);
+      font-size: 1.1rem;
+      min-height: 1.5rem;
+      margin-bottom: 4px;
+    }
+
+    .result-text {
+      color: var(--text-main);
+      font-size: 2.8rem;
+      font-weight: 700;
+      line-height: 1.1;
+      transition: transform 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .result-text.pop {
+      animation: popAnim 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes popAnim {
+      0% { transform: scale(0.95); }
+      50% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    /* Keypad Grid */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .btn {
+      background: var(--btn-num-bg);
+      color: var(--btn-num-text);
+      border: none;
+      border-radius: 16px;
+      height: 58px;
+      font-size: 1.25rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: all 0.12s ease;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+
+    .btn:active, .btn.pressed {
+      transform: scale(0.92);
+      filter: brightness(1.2);
+    }
+
+    .btn.op {
+      background: var(--btn-func-bg);
+      color: var(--accent-color);
+      font-size: 1.4rem;
+    }
+
+    .btn.func {
+      background: var(--btn-func-bg);
+      color: var(--btn-func-text);
+    }
+
+    .btn.equals {
+      background: var(--equals-bg);
+      color: #ffffff;
+      grid-column: span 2;
+      border-radius: 16px;
+      font-size: 1.5rem;
+    }
+
+    /* Sidebar Section (History & Mascot) */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .history-card {
+      background: var(--panel-bg);
+      border-radius: 20px;
+      border: 1px solid var(--border-color);
+      padding: 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      max-height: 290px;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      color: var(--text-sub);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .clear-hist-btn {
+      background: none;
+      border: none;
+      color: #ff4d4f;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .history-list {
+      list-style: none;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-item {
+      padding: 8px;
+      border-radius: 8px;
+      text-align: right;
+      background: rgba(255,255,255,0.03);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .history-item:hover {
+      background: rgba(255,255,255,0.08);
+    }
+
+    .hist-exp {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+    }
+
+    .hist-res {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent-color);
+    }
+
+    /* Animated Star Mascot */
+    .mascot-box {
+      background: var(--panel-bg);
+      border-radius: 20px;
+      border: 1px solid var(--border-color);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .star-svg {
+      width: 70px;
+      height: 70px;
+      fill: var(--star-color);
+      filter: drop-shadow(0 6px 12px rgba(0,0,0,0.2));
+      transition: transform 0.3s ease, fill 0.3s ease;
+      animation: floatStar 3s ease-in-out infinite;
+    }
+
+    .mascot-box.bounce .star-svg {
+      animation: bounceStar 0.5s ease;
+    }
+
+    @keyframes floatStar {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(4deg); }
+    }
+
+    @keyframes bounceStar {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.3) rotate(-10deg); }
+      70% { transform: scale(0.9) rotate(10deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .mascot-quote {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      margin-top: 8px;
+      font-weight: 600;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        flex-direction: row;
+      }
+      .history-card, .mascot-box {
+        flex: 1;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .sidebar {
+        flex-direction: column;
+      }
+      .brand h1 {
+        font-size: 1.4rem;
+      }
+      .btn {
+        height: 50px;
+        font-size: 1.1rem;
+      }
+    }
+  </style>
+</head>
+<body data-mood="happy">
+
+  <div class="app-wrapper">
+    <!-- Header Controls -->
+    <header class="header">
+      <div class="brand">
+        <h1>MoodCalc</h1>
+        <p>Calculate with good vibes ✨</p>
+      </div>
+      <div class="top-actions">
+        <button id="theme-toggle" class="theme-toggle-btn">
+          <span id="theme-icon">🌙</span> <span id="theme-label">Dark Mode</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mood Selector Bar -->
+    <div class="mood-container">
+      <div class="mood-title">Choose Your Mood</div>
+      <div class="mood-buttons">
+        <button class="mood-btn active" data-mood="happy">😊 Happy</button>
+        <button class="mood-btn" data-mood="calm">☁️ Calm</button>
+        <button class="mood-btn" data-mood="energetic">⚡ Energetic</button>
+        <button class="mood-btn" data-mood="focused">🎯 Focused</button>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="main-grid">
+      <!-- Calculator Column -->
+      <section class="calc-section">
+        <!-- Display -->
+        <div class="display">
+          <div id="expression" class="expression-text"></div>
+          <div id="result" class="result-text">0</div>
+        </div>
+
+        <!-- Keypad -->
+        <div class="keypad">
+          <!-- Row 1 -->
+          <button class="btn func" data-action="clear">C</button>
+          <button class="btn func" data-action="parenthesis">( )</button>
+          <button class="btn func" data-action="percent">%</button>
+          <button class="btn op" data-val="÷">÷</button>
+
+          <!-- Row 2 -->
+          <button class="btn num" data-val="7">7</button>
+          <button class="btn num" data-val="8">8</button>
+          <button class="btn num" data-val="9">9</button>
+          <button class="btn op" data-val="×">×</button>
+
+          <!-- Row 3 -->
+          <button class="btn num" data-val="4">4</button>
+          <button class="btn num" data-val="5">5</button>
+          <button class="btn num" data-val="6">6</button>
+          <button class="btn op" data-val="-">−</button>
+
+          <!-- Row 4 -->
+          <button class="btn num" data-val="1">1</button>
+          <button class="btn num" data-val="2">2</button>
+          <button class="btn num" data-val="3">3</button>
+          <button class="btn op" data-val="+">+</button>
+
+          <!-- Row 5 -->
+          <button class="btn num" data-val="0">0</button>
+          <button class="btn num" data-action="decimal">.</button>
+          <button class="btn equals" data-action="equals">=</button>
+        </div>
+      </section>
+
+      <!-- Sidebar Column (History & Mascot) -->
+      <aside class="sidebar">
+        <!-- History Card -->
+        <div class="history-card">
+          <div class="history-header">
+            <span>🕒 History</span>
+            <button id="clear-history" class="clear-hist-btn">Clear</button>
+          </div>
+          <ul id="history-list" class="history-list">
+            <!-- Dynamic history items -->
+          </ul>
+        </div>
+
+        <!-- Mascot Container -->
+        <div id="mascot-box" class="mascot-box">
+          <svg class="star-svg" viewBox="0 0 24 24">
+            <path d="M12 1.7l3.09 6.26 6.91 1-5 4.87 1.18 6.88L12 17.27l-6.18 3.25L7 13.83 2 8.96l6.91-1L12 1.7z"/>
+            <!-- Cute Face -->
+            <circle cx="9" cy="10" r="1.2" fill="#131728"/>
+            <circle cx="15" cy="10" r="1.2" fill="#131728"/>
+            <path d="M 9.5 13 Q 12 15.5 14.5 13" stroke="#131728" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+          </svg>
+          <div id="mascot-quote" class="mascot-quote">Ready to crunch numbers!</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // State Management
+    let currentInput = "0";
+    let expression = "";
+    let shouldResetResult = false;
+    let history = [];
+    let isDarkMode = true;
+
+    // Element References
+    const resultEl = document.getElementById("result");
+    const expressionEl = document.getElementById("expression");
+    const historyListEl = document.getElementById("history-list");
+    const clearHistoryBtn = document.getElementById("clear-history");
+    const themeToggleBtn = document.getElementById("theme-toggle");
+    const themeIcon = document.getElementById("theme-icon");
+    const themeLabel = document.getElementById("theme-label");
+    const moodBtns = document.querySelectorAll(".mood-btn");
+    const mascotBox = document.getElementById("mascot-box");
+    const mascotQuote = document.getElementById("mascot-quote");
+    const buttons = document.querySelectorAll(".btn");
+
+    // Mood Quotes
+    const moodQuotes = {
+      happy: "You're doing great! ✨",
+      calm: "Peaceful calculations ☁️",
+      energetic: "Powering through math! ⚡",
+      focused: "In the zone 🎯"
+    };
+
+    // Synthesized Sound Effects (Web Audio API)
+    function playBeep(freq = 400, type = 'sine') {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.08);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.08);
+      } catch (e) {}
+    }
+
+    // Initialize Event Listeners
+    document.addEventListener("DOMContentLoaded", () => {
+      setupKeypadListeners();
+      setupKeyboardSupport();
+      setupUIControls();
+    });
+
+    // Keypad Logic
+    function setupKeypadListeners() {
+      buttons.forEach(btn => {
+        btn.addEventListener("click", () => {
+          const val = btn.dataset.val;
+          const action = btn.dataset.action;
+
+          playBeep(action === "equals" ? 600 : 380);
+
+          if (val) handleNumberOrOperator(val);
+          else if (action === "clear") handleClear();
+          else if (action === "decimal") handleDecimal();
+          else if (action === "percent") handlePercent();
+          else if (action === "parenthesis") handleParenthesis();
+          else if (action === "equals") handleEquals();
+
+          updateDisplay();
+        });
+      });
+    }
+
+    function handleNumberOrOperator(val) {
+      const isOp = ["+", "-", "×", "÷"].includes(val);
+
+      if (shouldResetResult && !isOp) {
+        currentInput = val;
+        expression = "";
+        shouldResetResult = false;
+      } else {
+        if (shouldResetResult && isOp) {
+          shouldResetResult = false;
+        }
+
+        if (currentInput === "0" && !isOp) {
+          currentInput = val;
+        } else {
+          // Prevent consecutive duplicate operators
+          const lastChar = currentInput.slice(-1);
+          if (isOp && ["+", "-", "×", "÷"].includes(lastChar)) {
+            currentInput = currentInput.slice(0, -1) + val;
+          } else {
+            currentInput += val;
+          }
+        }
+      }
+    }
+
+    function handleDecimal() {
+      if (shouldResetResult) {
+        currentInput = "0.";
+        shouldResetResult = false;
+        return;
+      }
+      const parts = currentInput.split(/[\+\-\×\÷]/);
+      const lastPart = parts[parts.length - 1];
+      if (!lastPart.includes(".")) {
+        currentInput += ".";
+      }
+    }
+
+    function handlePercent() {
+      try {
+        let val = parseFloat(currentInput);
+        if (!isNaN(val)) {
+          currentInput = (val / 100).toString();
+        }
+      } catch (e) {}
+    }
+
+    function handleParenthesis() {
+      const openCount = (currentInput.match(/\(/g) || []).length;
+      const closeCount = (currentInput.match(/\)/g) || []).length;
+      const lastChar = currentInput.slice(-1);
+
+      if (openCount > closeCount && !["(", "+", "-", "×", "÷"].includes(lastChar)) {
+        currentInput += ")";
+      } else {
+        if (currentInput === "0") currentInput = "(";
+        else currentInput += "(";
+      }
+    }
+
+    function handleClear() {
+      currentInput = "0";
+      expression = "";
+      shouldResetResult = false;
+    }
+
+    function handleEquals() {
+      if (!currentInput) return;
+
+      expression = currentInput;
+      // Convert UI symbols to JS math symbols
+      let evalExpr = currentInput.replace(/×/g, "*").replace(/÷/g, "/");
+
+      try {
+        let result = Function(`'use strict'; return (${evalExpr})`)();
+        
+        // Round floating precision issue
+        result = Math.round(result * 1e8) / 1e8;
+
+        // Add to history
+        addHistory(expression, result);
+
+        currentInput = result.toString();
+        shouldResetResult = true;
+
+        // Trigger animations
+        triggerSuccessAnimations();
+      } catch (err) {
+        currentInput = "Error";
+        shouldResetResult = true;
+      }
+    }
+
+    // Update Display Output
+    function updateDisplay() {
+      expressionEl.textContent = expression;
+      resultEl.textContent = currentInput;
+    }
+
+    // Success Animation on Result
+    function triggerSuccessAnimations() {
+      resultEl.classList.remove("pop");
+      void resultEl.offsetWidth; // Force reflow
+      resultEl.classList.add("pop");
+
+      mascotBox.classList.add("bounce");
+      setTimeout(() => mascotBox.classList.remove("bounce"), 500);
+    }
+
+    // History Panel Management
+    function addHistory(exp, res) {
+      history.unshift({ exp, res });
+      renderHistory();
+    }
+
+    function renderHistory() {
+      historyListEl.innerHTML = "";
+      history.forEach(item => {
+        const li = document.createElement("li");
+        li.className = "history-item";
+        li.innerHTML = `
+          <div class="hist-exp">${item.exp} =</div>
+          <div class="hist-res">${item.res}</div>
+        `;
+        li.addEventListener("click", () => {
+          currentInput = item.res.toString();
+          shouldResetResult = false;
+          updateDisplay();
+        });
+        historyListEl.appendChild(li);
+      });
+    }
+
+    // UI Controls (Themes and Moods)
+    function setupUIControls() {
+      // Dark / Light Mode Toggle
+      themeToggleBtn.addEventListener("click", () => {
+        isDarkMode = !isDarkMode;
+        document.body.classList.toggle("light-mode", !isDarkMode);
+        themeIcon.textContent = isDarkMode ? "🌙" : "☀️";
+        themeLabel.textContent = isDarkMode ? "Dark Mode" : "Light Mode";
+        playBeep(500);
+      });
+
+      // Mood Switcher
+      moodBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          moodBtns.forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+
+          const selectedMood = btn.dataset.mood;
+          document.body.setAttribute("data-mood", selectedMood);
+          mascotQuote.textContent = moodQuotes[selectedMood];
+
+          triggerSuccessAnimations();
+          playBeep(450);
+        });
+      });
+
+      // Clear History
+      clearHistoryBtn.addEventListener("click", () => {
+        history = [];
+        renderHistory();
+        playBeep(300);
+      });
+    }
+
+    // Keyboard Support
+    function setupKeyboardSupport() {
+      window.addEventListener("keydown", (e) => {
+        let key = e.key;
+
+        if (key >= "0" && key <= "9") triggerBtnByVal(key);
+        else if (key === ".") triggerBtnByAction("decimal");
+        else if (key === "+" || key === "-") triggerBtnByVal(key);
+        else if (key === "*") triggerBtnByVal("×");
+        else if (key === "/") triggerBtnByVal("÷");
+        else if (key === "%") triggerBtnByAction("percent");
+        else if (key === "(" || key === ")") triggerBtnByAction("parenthesis");
+        else if (key === "=" || key === "Enter") triggerBtnByAction("equals");
+        else if (key === "Escape" || key === "Backspace") triggerBtnByAction("clear");
+      });
+    }
+
+    function triggerBtnByVal(val) {
+      const btn = document.querySelector(`.btn[data-val="${val}"]`);
+      if (btn) {
+        btn.classList.add("pressed");
+        btn.click();
+        setTimeout(() => btn.classList.remove("pressed"), 120);
+      }
+    }
+
+    function triggerBtnByAction(action) {
+      const btn = document.querySelector(`.btn[data-action="${action}"]`);
+      if (btn) {
+        btn.classList.add("pressed");
+        btn.click();
+        setTimeout(() => btn.classList.remove("pressed"), 120);
+      }
+    }
+  </script>
+</body>
+</html>
